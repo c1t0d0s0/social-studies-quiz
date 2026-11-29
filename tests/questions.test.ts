@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../src/core/date';
 import { existsSync } from 'node:fs';
-import { DAILY_EXTRA, countCorrect, dailyQuiz, unitQuiz, type Figure } from '../src/core/quiz';
+import { DAILY_EXTRA, countCorrect, dailyQuiz, deck, unitQuiz, type Figure } from '../src/core/quiz';
 import { QUIZ_LENGTH } from '../src/core/rewards';
 import { GRADES } from '../src/core/snapshot';
 import { CLIMATE_CITIES } from '../src/data/climate';
@@ -27,8 +27,8 @@ describe('問題データ', () => {
     for (const u of UNITS) expect(u.id, u.id).toMatch(new RegExp(`^g${u.grade}-[a-z]+$`));
   });
 
-  it('手書きの単元は、どれも 40 問以上ある (4 回やらないと一巡しない)', () => {
-    for (const u of UNITS.filter((u) => !u.daily)) expect(u.questions.length, u.id).toBeGreaterThanOrEqual(40);
+  it('手書きの単元は、どれも 80 問以上ある (8 回やらないと一巡しない)', () => {
+    for (const u of UNITS.filter((u) => !u.daily)) expect(u.questions.length, u.id).toBeGreaterThanOrEqual(80);
   });
 
   it('どの学年も、110 問以上ある。どの単元も、1 回分 (10 問) 以上ある', () => {
@@ -51,6 +51,23 @@ describe('問題データ', () => {
       if (q.choiceFigures) expect(q.choiceFigures, q.id).toHaveLength(q.choices.length);
       if (q.choiceNotes) expect(q.choiceNotes, q.id).toHaveLength(q.choices.length);
       expect(q.explain, q.id).toMatch(/[。！]$/);
+    }
+  });
+
+  it('正解だけに、ふりがな以外のかっこ書きが付いていない (答えのヒントになるため)', () => {
+    const note = (c: string) => /\((?![ぁ-んァ-ヶー]+\))[^)]*\)/.test(c);
+    for (const { q } of ALL.filter(({ unit }) => !unit.daily)) {
+      const [right, ...wrong] = q.choices;
+      if (note(right)) expect(wrong.some(note), `${q.id}: ${right}`).toBe(true);
+    }
+  });
+
+  it('まちがいの選択肢だけに「〜だけ」が付いていない (言い切りが強く、まちがいと分かりやすいため)', () => {
+    // 「できるだけ」と、ふりがなの「だけ」(北岳(きただけ) など) は数えない
+    const only = (c: string) => /だけ/.test(c.replace(/\([ぁ-ん]+\)/g, '').replace(/できるだけ/g, ''));
+    for (const { q } of ALL.filter(({ unit }) => !unit.daily)) {
+      const [right, ...wrong] = q.choices;
+      if (wrong.some(only)) expect(only(right), `${q.id}: ${wrong.join(' / ')}`).toBe(true);
     }
   });
 
@@ -192,6 +209,7 @@ describe('図を見て答える単元', () => {
     expect(asked(['g6-flagx'], 'flag')).toBe(COUNTRIES.length);
     expect(asked(['g3-symbolx'], 'symbol')).toBe(SYMBOLS.length);
     expect(asked(['g3-symbol'], 'symbol')).toBe(BASIC_SYMBOLS.length);
+    expect(BASIC_SYMBOLS.length).toBeGreaterThanOrEqual(50);
     expect(figuresOf('pref').length).toBeGreaterThan(0);
   });
 
@@ -274,6 +292,25 @@ describe('図を見て答える単元', () => {
     const byFigure = [0, 1, 2, 3].flatMap((round) => unitQuiz(unit, round).items).find((i) => i.choiceFigures)!;
     expect(byFigure.choiceFigures).toHaveLength(4);
     expect(byFigure.choiceFigures!.map((f) => (f.kind === 'flag' ? COUNTRIES.find((c) => c.code === f.code)!.name : ''))).toEqual(byFigure.choices);
+  });
+});
+
+describe('同じ図の問題 (向きのちがう問題) の間かく', () => {
+  it('同じ記号・県・国旗の問題は、列の中で いつも 1 段分 (2 問の組なら単元の半分) ほど はなれて出る', () => {
+    for (const unit of UNITS.filter((u) => u.daily)) {
+      const size = unit.questions.length;
+      const key = (q: (typeof unit.questions)[number]) => JSON.stringify(q.figure ?? q.choiceFigures?.[0] ?? q.id);
+      // 3 巡分をならべて、同じグループどうしの いちばん短い間かくを調べる
+      const last = new Map<string, number>();
+      let gap = Infinity;
+      for (let position = 0; position < size * 3; position++) {
+        const k = key(deck(unit, position));
+        if (last.has(k)) gap = Math.min(gap, position - last.get(k)!);
+        last.set(k, position);
+      }
+      const depth = Math.max(...[...new Set(unit.questions.map(key))].map((k) => unit.questions.filter((q) => key(q) === k).length));
+      expect(gap, unit.id).toBeGreaterThanOrEqual(Math.floor(size / Math.max(2, depth)) - 1);
+    }
   });
 });
 

@@ -30,6 +30,11 @@ export interface Question {
   choiceNotes?: string[];
   /** 答えたあとに出す解説 */
   explain: string;
+  /**
+   * 同じことを向きを変えてたずねる問題に付ける名前 (同じ地図記号の「記号→名前」と「名前→記号」など)。
+   * 同じグループの問題は、つづけては出さない。書かなければ、図から決める
+   */
+  group?: string;
 }
 
 export interface Unit {
@@ -111,6 +116,13 @@ function build(id: string, kind: Quiz['kind'], grade: Grade, questions: [Questio
 
 const decks = new Map<string, Question[]>();
 
+/** 問題のグループ。書いてなければ、問題に出す図 (または正解の図) で決める */
+function groupOf(q: Question): string | undefined {
+  if (q.group) return q.group;
+  const fig = q.figure ?? q.choiceFigures?.[0];
+  return fig && JSON.stringify(fig);
+}
+
 /** 単元の問題を、cycle 巡目の順にならべる */
 function deckOrder(unit: Unit, cycle: number): Question[] {
   const key = `${unit.id}#${cycle}`;
@@ -119,12 +131,44 @@ function deckOrder(unit: Unit, cycle: number): Question[] {
     // 問題を前半と後半の 2 組に分け (分け方はいつも同じ)、巡ごとに、それぞれの組の中だけでならべかえる。
     // こうすると、巡のさかいをまたいでも、同じ問題がまた出るまでに少なくとも半分の問題がはさまる
     const base = shuffle(unit.questions, rngFromString(unit.id));
-    const half = Math.ceil(base.length / 2);
-    const rng = rngFromString(key);
-    order = [...shuffle(base.slice(0, half), rng), ...shuffle(base.slice(half), rng)];
+    const members = new Map<string, Question[]>();
+    for (const q of base) {
+      const group = groupOf(q);
+      if (group) members.set(group, [...(members.get(group) ?? []), q]);
+    }
+    if ([...members.values()].some((m) => m.length > 1)) {
+      order = pairedOrder(base, members);
+    } else {
+      // 問題を前半と後半の 2 組に分け (分け方はいつも同じ)、巡ごとに、それぞれの組の中だけでならべかえる。
+      // こうすると、巡のさかいをまたいでも、同じ問題がまた出るまでに少なくとも半分の問題がはさまる
+      const half = Math.ceil(base.length / 2);
+      const rng = rngFromString(key);
+      order = [...shuffle(base.slice(0, half), rng), ...shuffle(base.slice(half), rng)];
+    }
     decks.set(key, order);
   }
   return order;
+}
+
+/**
+ * 同じグループの問題 (同じ記号・県・国旗の、向きのちがう問題) がある単元のならび。
+ * グループの 1 問目、2 問目…を、それぞれ別の「段」に、どの段も同じグループの順でならべ、段をつなげる。
+ * グループのない問題は、段の長さがそろうように、短い段のうしろに足す。どの巡も同じならびにする。
+ * こうすると、同じグループの問題の間には、いつも 1 段分ほどの問題がはさまる (巡のさかいでも)。
+ */
+function pairedOrder(base: Question[], members: Map<string, Question[]>): Question[] {
+  const groups: Question[][] = [];
+  const loose: Question[] = [];
+  for (const q of base) {
+    const group = groupOf(q);
+    const m = group ? members.get(group)! : [];
+    if (m.length <= 1) loose.push(q);
+    else if (m[0] === q) groups.push(m);
+  }
+  const depth = Math.max(...groups.map((m) => m.length));
+  const layers: Question[][] = Array.from({ length: depth }, (_, j) => groups.filter((m) => m.length > j).map((m) => m[j]));
+  for (const q of loose) layers.reduce((a, b) => (b.length < a.length ? b : a)).push(q);
+  return layers.flat();
 }
 
 /** 列の position 番目の問題。同じ巡の中に同じ問題は 1 回しかなく、巡が変わるとならびも変わる */
