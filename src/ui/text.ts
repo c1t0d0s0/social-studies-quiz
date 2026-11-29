@@ -39,6 +39,7 @@ export const T = {
   zukan: { symbols: '地図記号(ちずきごう)ずかん', prefs: '都道府県ずかん', flags: '国旗ずかん' },
   zukanAll: 'ぜんぶ',
   zukanCount: (n: number) => `${n}こ`,
+  zukanMapNote: '色は 地方を 表すよ。県を おすと、その 県の 説明(せつめい)に うつるよ。',
   zukanCapital: '県庁所在地(けんちょうしょざいち)：',
   seeZukan: 'ずかんを 見る',
   unitsNote: `${QUIZ_LENGTH}問中 ${UNIT_PASS}問 正かいで クリア（${CLEAR_POINTS}pt）。やる たびに ちがう 問題が 出るよ。`,

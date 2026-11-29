@@ -4,7 +4,7 @@ import { BASIC_SYMBOLS } from '../data/symbols-basic';
 import { SYMBOLS, SYMBOL_CATEGORIES } from '../data/symbols';
 import type { Figure } from '../core/quiz';
 import { h, homeButton, withRuby } from './dom';
-import { figure } from './figure';
+import { REGION_COLORS, figure, prefMap } from './figure';
 import { T } from './text';
 
 export type ZukanKind = keyof typeof T.zukan;
@@ -13,6 +13,8 @@ export const isZukanKind = (v: string | undefined): v is ZukanKind => v === 'sym
 /** 図鑑にならべる 1 まい */
 interface Entry {
   figure: Figure;
+  /** 都道府県の番号 (日本地図と結びつける) */
+  pref?: number;
   name: string;
   kana?: string;
   /** しぼりこみに使うグループ (分類・地方・地域) */
@@ -33,7 +35,7 @@ function entries(kind: ZukanKind): { groups: string[]; list: Entry[] } {
   if (kind === 'prefs') {
     return {
       groups: [...PREF_REGIONS],
-      list: PREFS.map((p) => ({ figure: { kind: 'pref', id: p.id }, name: p.name, kana: p.kana, group: p.region, note: `${T.zukanCapital}${p.capital}。${p.hint}` })),
+      list: PREFS.map((p) => ({ figure: { kind: 'pref', id: p.id }, pref: p.id, name: p.name, kana: p.kana, group: p.region, note: `${T.zukanCapital}${p.capital}。${p.hint}` })),
     };
   }
   return {
@@ -55,6 +57,30 @@ export function renderZukan(root: HTMLElement, kind: ZukanKind): void {
   const grid = h('ul', { class: `zukan-grid zukan-${kind}` });
   const count = h('span', { class: 'bar-meta' });
   const chips = h('div', { class: 'zukan-chips', role: 'group', 'aria-label': T.zukanTitle });
+  // 都道府県ずかんでは、上に日本地図全体を出す。県を押すと、その県のカードへ移る
+  const map = kind === 'prefs' ? prefMap() : null;
+  if (map) {
+    const pick = (target: EventTarget | null) => {
+      const path = (target as Element | null)?.closest?.('[data-pref]');
+      if (!path) return;
+      const id = Number(path.getAttribute('data-pref'));
+      if (active !== null && active !== path.getAttribute('data-region')) active = null;
+      paint();
+      const item = grid.querySelector<HTMLElement>(`[data-pref="${id}"]`);
+      if (!item) return;
+      item.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      item.classList.remove('is-picked');
+      void item.offsetWidth; // 同じ県をもう一度押しても、光らせなおす
+      item.classList.add('is-picked');
+    };
+    map.addEventListener('click', (e) => pick(e.target));
+    map.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        pick(e.target);
+      }
+    });
+  }
 
   const paint = () => {
     const shown = list.filter((e) => active === null || e.group === active);
@@ -63,7 +89,7 @@ export function renderZukan(root: HTMLElement, kind: ZukanKind): void {
       ...shown.map((e) =>
         h(
           'li',
-          { class: 'zukan-item' },
+          e.pref ? { class: 'zukan-item', 'data-pref': e.pref } : { class: 'zukan-item' },
           figure(e.figure),
           h('p', { class: 'zukan-name' }, e.name, e.kana ? h('small', {}, e.kana) : null),
           e.note ? withRuby('p', 'zukan-note', e.note) : null,
@@ -71,10 +97,14 @@ export function renderZukan(root: HTMLElement, kind: ZukanKind): void {
       ),
     );
     for (const chip of chips.children) chip.setAttribute('aria-pressed', String((chip as HTMLElement).dataset.group === (active ?? '')));
+    // 地図では、えらんだ地方だけを濃く出す
+    if (map) map.dataset.region = active ?? '';
   };
 
   for (const group of [null, ...groups]) {
     const chip = h('button', { type: 'button', class: 'chip', 'data-group': group ?? '' }, group ?? T.zukanAll);
+    // 都道府県ずかんでは、ボタンに地方の色を付けて、地図の色の見本にする
+    if (map && group) chip.style.setProperty('--region', REGION_COLORS[groups.indexOf(group)]);
     chip.addEventListener('click', () => {
       active = group;
       paint();
@@ -101,6 +131,7 @@ export function renderZukan(root: HTMLElement, kind: ZukanKind): void {
             return link;
           }),
         ),
+        map ? h('figure', { class: 'zukan-map' }, map, withRuby('figcaption', '', T.zukanMapNote)) : null,
         chips,
         grid,
         h('p', { class: 'page-foot' }, h('a', { class: 'btn btn-primary', href: '#/' }, T.goHome)),

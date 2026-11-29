@@ -1393,6 +1393,95 @@ rt {
   line-height: 1.9;
 }
 
+/* 都道府県ずかんの日本地図 */
+.zukan-map {
+  margin: 0;
+  padding: 0.75rem;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--rule);
+}
+
+.pref-map {
+  display: block;
+  width: min(100%, 30rem);
+  aspect-ratio: 312 / 372;
+  margin: 0 auto;
+}
+
+.pref-map svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pref-map path {
+  cursor: pointer;
+  transition: opacity 0.2s, filter 0.2s;
+}
+
+.pref-map path:hover,
+.pref-map path:focus-visible {
+  filter: brightness(0.82);
+  outline: none;
+}
+
+/* 地方をえらんだときは、ほかの地方をうすくする */
+.pref-map:not([data-region='']) path {
+  opacity: 0.25;
+}
+
+.pref-map[data-region='北海道地方'] path[data-region='北海道地方'],
+.pref-map[data-region='東北地方'] path[data-region='東北地方'],
+.pref-map[data-region='関東地方'] path[data-region='関東地方'],
+.pref-map[data-region='中部地方'] path[data-region='中部地方'],
+.pref-map[data-region='近畿地方'] path[data-region='近畿地方'],
+.pref-map[data-region='中国地方'] path[data-region='中国地方'],
+.pref-map[data-region='四国地方'] path[data-region='四国地方'],
+.pref-map[data-region='九州地方'] path[data-region='九州地方'] {
+  opacity: 1;
+}
+
+.zukan-map figcaption {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+/* 地方の色の見本 */
+.chip[style*='--region']::before {
+  content: '';
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.35rem;
+  border-radius: 50%;
+  background: var(--region);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+  vertical-align: -0.05rem;
+}
+
+/* 地図で押した県のカードを、少しのあいだ光らせる */
+.zukan-item.is-picked {
+  animation: zukan-picked 1.6s ease-out;
+}
+
+@keyframes zukan-picked {
+  0%,
+  40% {
+    box-shadow: 0 0 0 3px var(--red);
+  }
+  100% {
+    box-shadow: 0 0 0 1px var(--rule);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pref-map path {
+    transition: none;
+  }
+}
+
 /* 国旗は数が多いので、小さくつめてならべる */
 .zukan-flags {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));

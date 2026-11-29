@@ -1,6 +1,7 @@
 import type { Figure } from '../core/quiz';
 import { climateById, type ClimateCity } from '../data/climate';
 import { MAP_VIEWS, lonLatToXY, placeById, type Place } from '../data/japan-map';
+import { PREFS, PREF_REGIONS } from '../data/prefs';
 import { h } from './dom';
 
 // 都道府県の形・地図記号・日本地図の絵は大きいので、はじめて図を出すときに別ファイルとして読みこむ
@@ -41,6 +42,43 @@ export function figure(fig: Figure, cls = ''): HTMLElement {
   }
   return el;
 }
+
+/** 地方の色 (PREF_REGIONS の順)。ずかんの日本地図と、地方をえらぶボタンで使う */
+export const REGION_COLORS: readonly string[] = ['#9ccbe8', '#a7d7a0', '#f3c98b', '#e9a6a1', '#c7b2e3', '#f2e08c', '#8fd3c8', '#f0b3d2'];
+
+/**
+ * 都道府県を地方ごとに色分けした日本地図 (沖縄までふくむ)。
+ * 1 つ 1 つの県は data-pref (番号)・data-region (地方) を持ち、ボタンとして押せる。読みこみが終わってから中身が入る
+ */
+export function prefMap(): HTMLElement {
+  const el = h('div', { class: 'pref-map' });
+  void loadJapanPaths().then((paths) => {
+    const shape = (id: number) => {
+      const p = PREFS[id - 1];
+      return (
+        `<path d="${paths[id] ?? ''}" fill="${REGION_COLORS[PREF_REGIONS.indexOf(p.region)]}" data-pref="${id}" data-region="${p.region}" ` +
+        `tabindex="0" role="button" aria-label="${p.name}"><title>${p.name}</title></path>`
+      );
+    };
+    const [vx, vy, vw, vh] = PREF_MAP_VIEW;
+    const [ox, oy] = OKINAWA_SHIFT;
+    el.innerHTML =
+      `<svg viewBox="${vx} ${vy} ${vw} ${vh}">` +
+      `<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="#d9ecf5"/>` +
+      `<g stroke="#5f6f66" stroke-width="0.5" stroke-linejoin="round">` +
+      PREFS.filter((p) => p.id !== 47).map((p) => shape(p.id)).join('') +
+      // 沖縄県は本州から遠くはなれているので、左上にわくで囲んで出す (地図帳と同じ)
+      `<rect x="${ox + 8}" y="${oy + 374}" width="146" height="92" fill="#d9ecf5" stroke="#7d97a5" stroke-width="0.8"/>` +
+      `<g transform="translate(${ox} ${oy})">${shape(47)}</g>` +
+      '</g></svg>';
+  });
+  return el;
+}
+
+/** ずかんの日本地図で見せるはんい (北海道から九州・奄美まで) */
+const PREF_MAP_VIEW = [92, 14, 312, 372] as const;
+/** 沖縄県を、左上のわくの中へ動かす量 */
+const OKINAWA_SHIFT = [88, -358] as const;
 
 const RED = '#d63c2c';
 const n = (v: number) => Math.round(v * 10) / 10;
