@@ -1,3 +1,5 @@
+import { isSortRecord, type SortRecord } from './sort';
+
 // ---- 手元の記録の形 ----
 
 export type Grade = 3 | 4 | 5 | 6;
@@ -37,10 +39,12 @@ export interface Snapshot {
   cards: OwnedCard[];
   settings: Settings;
   progress: Record<string, Progress>;
+  /** なかま集めゲームのベスト記録 (bestKey ごと) */
+  bests: Record<string, SortRecord>;
 }
 
 export function emptySnapshot(): Snapshot {
-  return { stamps: [], clears: [], cards: [], settings: { grade: null, sound: null, at: 0 }, progress: {} };
+  return { stamps: [], clears: [], cards: [], settings: { grade: null, sound: null, at: 0 }, progress: {}, bests: {} };
 }
 
 /** 記録が 1 つでもあるか (設定だけのときは「ない」とみなす) */
@@ -49,6 +53,7 @@ export function hasRecords(s: Snapshot): boolean {
     s.stamps.length > 0 ||
     s.clears.length > 0 ||
     s.cards.length > 0 ||
+    Object.keys(s.bests).length > 0 ||
     Object.values(s.progress).some((p) => p.done || p.answers.length > 0)
   );
 }
@@ -99,7 +104,8 @@ export function toAppDoc(s: Snapshot, now: number): AppDoc {
     completed: s.clears,
     inventory: Object.fromEntries(s.cards.map((c) => [c.id, { paid: c.paid }])),
     spent: {},
-    settings: { grade: s.settings.grade, sound: s.settings.sound, at: s.settings.at },
+    // なかま集めゲームのベスト記録は、アプリが自由に使える settings の中に置く (共通の形は変えない)
+    settings: { grade: s.settings.grade, sound: s.settings.sound, at: s.settings.at, bests: s.bests },
   };
 }
 
@@ -120,6 +126,12 @@ export function fromAppDoc(doc: Partial<AppDoc> | null | undefined): Snapshot {
     sound: typeof st.sound === 'boolean' ? st.sound : null,
     at: typeof st.at === 'number' ? st.at : 0,
   };
+  const bests = st.bests;
+  if (bests && typeof bests === 'object') {
+    for (const [key, rec] of Object.entries(bests as Record<string, unknown>)) {
+      if (isSortRecord(rec)) s.bests[key] = { ms: rec.ms, misses: rec.misses };
+    }
+  }
   return s;
 }
 

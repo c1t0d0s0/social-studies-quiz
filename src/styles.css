@@ -1501,6 +1501,380 @@ rt {
   font-size: 0.875rem;
 }
 
+/* ---- なかま集めゲーム ---- */
+.sort-main {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 0.5rem 1rem 0.75rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.sort-intro {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.sort-intro .lead {
+  margin-bottom: 0.75rem;
+}
+
+.sort-choose {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--rule);
+}
+
+.sort-choose h2 {
+  font-size: 1.05rem;
+}
+
+.chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.sort-levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.75rem;
+}
+
+.sort-level {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.9rem 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.75rem;
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.sort-level b {
+  font-size: 1.2rem;
+}
+
+.sort-level:hover,
+.sort-level:focus-visible {
+  background: var(--mark-soft);
+}
+
+.sort-level-size {
+  font-weight: 700;
+}
+
+.sort-level-best {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* 今回のなかまの一覧。完成したものは、なかまの色を付けて 4 語をならべる */
+.sort-top {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.sort-goals-title {
+  font-size: 1rem;
+}
+
+.sort-goals-note {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.sort-goals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.sort-goal {
+  padding: 0.45rem 0.6rem;
+  border: 1px dashed var(--rule);
+  border-radius: 0.6rem;
+  background: var(--paper);
+  font-size: 0.875rem;
+}
+
+.sort-goal-name {
+  font-weight: 700;
+  line-height: 1.7;
+}
+
+.sort-goal.is-done {
+  border: 1px solid var(--group);
+  box-shadow: inset 0 0 0 1px var(--group);
+  background: color-mix(in srgb, var(--group) 30%, var(--paper));
+  animation: pop 0.4s ease-out;
+}
+
+.sort-goal.is-done .sort-goal-name::before {
+  content: '✓ ';
+}
+
+.sort-goal-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.6rem;
+  margin-top: 0.15rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+}
+
+/* カードをちらばらせる板 */
+.sort-board {
+  --card-w: 7.2rem;
+  --card-h: 2.8rem;
+  position: relative;
+  min-height: 15rem;
+  border-radius: 0.75rem;
+  background:
+    radial-gradient(circle, var(--rule-soft) 1px, transparent 1.5px) 0 0 / 18px 18px,
+    var(--bg);
+  box-shadow: inset 0 0 0 1px var(--rule);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+
+
+.sort-board:not(.is-ready) .sort-pile {
+  visibility: hidden;
+}
+
+.sort-pile {
+  position: absolute;
+  left: min(calc(var(--x, 0) * 1%), calc(100% - var(--card-w)));
+  top: min(calc(var(--y, 0) * 1%), calc(100% - var(--card-h)));
+  width: var(--card-w);
+  min-height: var(--card-h);
+  display: grid;
+  align-content: center;
+  gap: 0.1rem;
+  padding: 0.35rem 0.4rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.5rem;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 2px 0 var(--rule-soft);
+  font: inherit;
+  font-size: var(--card-fs, 0.9rem);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: grab;
+  touch-action: none;
+  transition: left 0.25s, top 0.25s;
+}
+
+
+.sort-pile.is-stack {
+  border-width: 2px;
+  border-color: var(--ink);
+  box-shadow:
+    3px 3px 0 var(--paper),
+    3px 3px 0 1px var(--rule),
+    6px 6px 0 var(--paper),
+    6px 6px 0 1px var(--rule);
+}
+
+.sort-pile.is-stack {
+  z-index: 1;
+  line-height: 1.15;
+}
+
+.sort-pile.is-stack rt {
+  font-size: 0.45em;
+}
+
+.sort-pile.is-stack .sort-word + .sort-word {
+  padding-top: 0.1rem;
+  border-top: 1px dotted var(--rule);
+}
+
+.sort-pile[aria-pressed='true'] {
+  outline: 3px solid var(--red);
+  outline-offset: 1px;
+  z-index: 2;
+}
+
+.sort-pile.is-dragging {
+  z-index: 10;
+  cursor: grabbing;
+  transition: none;
+  box-shadow: 0 8px 18px rgb(0 0 0 / 0.25);
+  scale: 1.05;
+}
+
+.sort-pile.is-over {
+  outline: 3px dashed var(--ink);
+  outline-offset: 2px;
+  background: var(--mark-soft);
+}
+
+.sort-pile.is-hint {
+  animation: sort-hint 1.4s ease-in-out infinite;
+}
+
+.sort-pile.is-pop {
+  animation: sort-pop 0.3s ease-out;
+}
+
+@keyframes sort-pop {
+  from {
+    scale: 1.15;
+  }
+}
+
+.sort-pile.is-shake {
+  animation: sort-shake 0.45s ease-in-out;
+}
+
+@keyframes sort-shake {
+  0%,
+  100% {
+    translate: 0;
+  }
+  20%,
+  60% {
+    translate: -7px 0;
+  }
+  40%,
+  80% {
+    translate: 7px 0;
+  }
+}
+
+@keyframes sort-hint {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--mark);
+  }
+  50% {
+    box-shadow: 0 0 0 6px var(--mark);
+  }
+}
+
+/*
+ * スマホでは、カードの板が 1 画面に入るよう、上を小さくする。
+ * なかまの一覧は名前だけの小さな札にし、完成した言葉は全部そろってから広げる
+ */
+@media (max-width: 40rem) {
+  .sort-page .bar h1 {
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  .sort-page .sort-main {
+    gap: 0.5rem;
+    padding-top: 0.25rem;
+  }
+
+  .sort-top .sort-goals-title,
+  .sort-top .sort-goals-note {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .sort-goals:not(.is-finished) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+
+  .sort-goals:not(.is-finished) .sort-goal {
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+  }
+
+  .sort-goals:not(.is-finished) .sort-goal-name {
+    line-height: 1.75;
+  }
+
+  .sort-goals:not(.is-finished) .sort-goal-words {
+    display: none;
+  }
+
+  .sort-guide .sort-bubble {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.75;
+  }
+}
+
+/* 練習の案内 (スズメのふきだし) */
+.sort-guide {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.sort-guide .sparrow {
+  width: clamp(3.5rem, 14vw, 5rem);
+}
+
+.sort-bubble {
+  position: relative;
+  flex: 1;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 1rem;
+  background: var(--paper);
+  line-height: 1.9;
+}
+
+.sort-bubble::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -0.6rem;
+  width: 1rem;
+  height: 1rem;
+  border-left: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  background: var(--paper);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.sort-practice-end {
+  align-items: center;
+}
+
+.sort-practice-end .hanamaru {
+  width: 5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sort-pile,
+  .sort-pile.is-hint,
+  .sort-pile.is-pop,
+  .sort-pile.is-shake,
+  .sort-goal.is-done {
+    animation: none;
+    transition: none;
+  }
+
+  .sort-pile.is-hint {
+    outline: 3px solid var(--mark);
+  }
+}
+
 /* ---- cards.html (デザイン確認用) ---- */
 .cards-preview {
   padding-top: 2rem;

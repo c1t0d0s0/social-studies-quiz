@@ -187,6 +187,22 @@ export function renderHome(root: HTMLElement): void {
             }),
           ),
         ),
+        h(
+          'section',
+          { 'aria-labelledby': 'sort-title' },
+          h('h2', { id: 'sort-title' }, T.sortTitle),
+          withRuby('p', 'section-note', T.sortHomeNote),
+          h(
+            'div',
+            { class: 'zukan-links' },
+            h('a', { class: 'btn btn-primary', href: '#/sort' }, T.sortStart),
+            (() => {
+              const link = withRuby('a', 'btn', T.sortPractice);
+              link.setAttribute('href', '#/sort/practice');
+              return link;
+            })(),
+          ),
+        ),
       ),
       // 記録の保存・出題される分野・あそびかた・音。広い画面では右の列にならべ、スクロールしなくても見えるようにする
       h(

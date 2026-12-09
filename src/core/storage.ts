@@ -1,5 +1,6 @@
 import { jstDate } from './date';
 import { CLEAR_POINTS, earnedPoints, normalizeStamps, rewardFor, type StampReward } from './rewards';
+import { better, isSortRecord, type SortRecord } from './sort';
 import { emptySnapshot, isGrade, type Grade, type OwnedCard, type Progress, type Snapshot } from './snapshot';
 
 export type { OwnedCard, Progress } from './snapshot';
@@ -223,6 +224,28 @@ export function buyCard(card: { id: string; price: number }): boolean {
   return true;
 }
 
+// ---- なかま集めゲームのベスト記録 ----
+
+export function getBests(): Record<string, SortRecord> {
+  const saved = read<Record<string, unknown>>('bests');
+  const out: Record<string, SortRecord> = {};
+  if (saved && typeof saved === 'object') for (const [key, rec] of Object.entries(saved)) if (isSortRecord(rec)) out[key] = rec;
+  return out;
+}
+
+export function getBest(key: string): SortRecord | null {
+  return getBests()[key] ?? null;
+}
+
+/** 記録を残す。もどり値は、ベストを更新したかどうか (はじめての記録もふくむ) */
+export function saveBest(key: string, rec: SortRecord): boolean {
+  const bests = getBests();
+  const old = bests[key];
+  if (old && better(old, rec) === old) return false;
+  write('bests', { ...bests, [key]: { ms: rec.ms, misses: rec.misses } });
+  return true;
+}
+
 // ---- 記録をまるごと出し入れする (ログイン・Firestore との同期で使う) ----
 
 /** 今の場所にある記録を、まるごと取り出す */
@@ -231,6 +254,7 @@ export function exportSnapshot(): Snapshot {
   s.stamps = getStamps();
   s.clears = getClears().slice().sort();
   s.cards = getCards();
+  s.bests = getBests();
   const grade = read<number>('grade');
   const sound = read<boolean>('sound');
   const at = read<number>('settings-at');
@@ -258,6 +282,7 @@ export function importSnapshot(s: Snapshot, opts: { keepProgress?: boolean } = {
     write('stamps', s.stamps);
     write('clears', s.clears);
     write('cards', s.cards);
+    write('bests', s.bests);
     if (s.settings.grade) write('grade', s.settings.grade);
     if (s.settings.sound !== null) write('sound', s.settings.sound);
     write('settings-at', s.settings.at);

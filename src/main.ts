@@ -2,12 +2,13 @@ import './styles.css';
 import { restoreStore, startCloud } from './cloud';
 import { jstDate } from './core/date';
 import { dailyQuiz, unitQuiz, unitQuizId } from './core/quiz';
-import { gradeFromSearch, saveProgress, setGrade, unitRound } from './core/storage';
+import { getGrade, gradeFromSearch, saveProgress, setGrade, unitRound } from './core/storage';
 import { isGrade } from './core/snapshot';
 import { UNITS, unitById } from './data/units';
 import { renderCards } from './ui/cards';
 import { renderHome } from './ui/home';
 import { renderQuiz } from './ui/quiz';
+import { choicesFor, isSortChoice, isSortLevel, renderSortGame, renderSortMenu, renderSortPractice } from './ui/sort';
 import { renderStamps } from './ui/stamps';
 import { T } from './ui/text';
 import { isZukanKind, renderZukan } from './ui/zukan';
@@ -32,6 +33,8 @@ function route(): void {
   const grade = Number(daily?.[1]);
   const unit = unitById(location.hash.match(/^#\/unit\/([a-z0-9-]+)$/)?.[1] ?? '');
   const zukan = location.hash.match(/^#\/zukan\/([a-z]+)$/)?.[1];
+  // #/sort はなかま集めゲームをえらぶ画面、#/sort/play/geo/easy はゲーム、#/sort/practice は練習
+  const sortPlay = location.hash.match(/^#\/sort\/play\/([a-z]+)\/([a-z]+)$/);
   if (daily && isGrade(grade)) {
     cleanup = renderQuiz(app, dailyQuiz(UNITS, grade, today), `${T.daily}（${T.grade(grade)}）`, today);
   } else if (unit) {
@@ -44,6 +47,12 @@ function route(): void {
     });
   } else if (isZukanKind(zukan)) {
     renderZukan(app, zukan);
+  } else if (sortPlay && isSortChoice(sortPlay[1]) && isSortLevel(sortPlay[2]) && choicesFor(getGrade()).includes(sortPlay[1])) {
+    cleanup = renderSortGame(app, sortPlay[1], sortPlay[2]);
+  } else if (location.hash === '#/sort/practice') {
+    cleanup = renderSortPractice(app);
+  } else if (location.hash.startsWith('#/sort')) {
+    renderSortMenu(app);
   } else if (location.hash === '#/cards') {
     renderCards(app);
   } else if (location.hash === '#/stamps') {

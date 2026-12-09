@@ -142,7 +142,7 @@ describe('Firestore の形との変換', () => {
       completed: ['unit-g3-map'],
       inventory: { c01: { paid: 40 } },
       spent: {},
-      settings: { grade: 5, sound: false, at: 7 },
+      settings: { grade: 5, sound: false, at: 7, bests: {} },
     });
     // 名前やメールアドレスにあたる項目はない
     expect(JSON.stringify(doc)).not.toMatch(/email|name|photo/i);

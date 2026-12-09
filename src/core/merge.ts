@@ -1,4 +1,5 @@
 import { normalizeStamps } from './rewards';
+import { better, type SortRecord } from './sort';
 import type { OwnedCard, Progress, Settings, Snapshot } from './snapshot';
 
 // 2 か所にある記録 (たとえば、この端末と Firestore) を 1 つに合わせる。
@@ -46,6 +47,18 @@ function mergeSettings(a: Settings, b: Settings): Settings {
   };
 }
 
+/** なかま集めゲームのベスト記録: 名前ごとに、よいほう */
+export function mergeBests(a: Record<string, SortRecord>, b: Record<string, SortRecord>): Record<string, SortRecord> {
+  const out: Record<string, SortRecord> = {};
+  for (const key of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) {
+    const ra = a[key];
+    const rb = b[key];
+    const best = ra && rb ? better(ra, rb) : (ra ?? rb);
+    out[key] = { ms: best.ms, misses: best.misses };
+  }
+  return out;
+}
+
 export function mergeSnapshots(a: Snapshot, b: Snapshot): Snapshot {
   const progress: Record<string, Progress> = {};
   for (const id of [...new Set([...Object.keys(a.progress), ...Object.keys(b.progress)])].sort()) {
@@ -59,6 +72,7 @@ export function mergeSnapshots(a: Snapshot, b: Snapshot): Snapshot {
     cards: mergeCards(a.cards, b.cards),
     settings: mergeSettings(a.settings, b.settings),
     progress,
+    bests: mergeBests(a.bests, b.bests),
   };
 }
 
